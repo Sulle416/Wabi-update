@@ -1,0 +1,114 @@
+model User {
+  id                  String       @id @default(cuid())
+  name                String       @db.Text
+  email               String
+  emailVerified       Boolean      @default(false)
+  image               String?      @db.Text
+  createdAt           DateTime     @default(now())
+  updatedAt           DateTime     @updatedAt
+  username            String?
+  displayUsername     String?      @db.Text
+  phoneNumber         String?
+  phoneNumberVerified Boolean?
+  twoFactorEnabled    Boolean?     @default(false)
+  chatId              Int?
+  roleId              String?
+  role                Role?        @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  sessions            Session[]
+  accounts            Account[]
+  twofactors          TwoFactor[]
+  passkeys            Passkey[]
+  userOnRooms         UserOnRoom[]
+  salaries            Salary[]
+
+  @@unique([email])
+  @@unique([username])
+  @@unique([phoneNumber])
+  @@map("user")
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  expiresAt DateTime
+  token     String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?  @db.Text
+  userAgent String?  @db.Text
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  activeOrganizationId String? @db.Text
+
+  @@unique([token])
+  @@map("session")
+}
+
+model Account {
+  id                    String    @id @default(cuid())
+  accountId             String    @db.Text
+  providerId            String    @db.Text
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?   @db.Text
+  refreshToken          String?   @db.Text
+  idToken               String?   @db.Text
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?   @db.Text
+  password              String?   @db.Text
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@map("account")
+}
+
+model Verification {
+  id         String   @id @default(cuid())
+  identifier String   @db.Text
+  value      String   @db.Text
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier(length: 191)])
+  @@map("verification")
+}
+
+model TwoFactor {
+  id          String @id @default(cuid())
+  secret      String @db.Text
+  backupCodes String @db.Text
+  userId      String
+  user        User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([secret(length: 191)])
+  @@map("twoFactor")
+}
+
+model Passkey {
+  id           String    @id @default(cuid())
+  name         String?   @db.Text
+  publicKey    String    @db.Text
+  userId       String
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  credentialID String    @db.Text
+  counter      Int
+  deviceType   String    @db.Text
+  backedUp     Boolean
+  transports   String?   @db.Text
+  createdAt    DateTime?
+  aaguid       String?   @db.Text
+
+  @@index([credentialID(length: 191)])
+  @@map("passkey")
+}
+
+model Role {
+  id         String @id @default(cuid())
+  name       String @db.Text
+  permission String @db.Text
+  users      User[]
+
+  @@map("role")
+}

@@ -1,0 +1,129 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+model Subject {
+  id          String   @id @default(cuid())
+  name        String
+  description String   @default("")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  SubjectOnSchedule SubjectOnSchedule[]
+
+  @@unique([name])
+  @@map("subject")
+}
+
+model Room {
+  id        String   @id @default(cuid())
+  name      String
+  price     Decimal  @default(0)
+  status    String   @default("active")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  userOnRooms UserOnRoom[]
+  schedules   Schedule[]
+  links       Link[]
+
+  @@unique([name])
+  @@map("room")
+}
+
+model Link {
+  id        String   @id @default(cuid())
+  url       String   @default("")
+  roomId    String
+  room      Room     @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@index([roomId])
+  @@map("link")
+}
+
+model Schedule {
+  id        String   @id @default(cuid())
+  roomId    String
+  room      Room     @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  day       String
+  startTime String // Format: HH:mm
+  endTime   String // Format: HH:mm
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  subjectOnRooms SubjectOnSchedule[]
+
+  @@index([roomId])
+  @@map("schedule")
+}
+
+model SubjectOnSchedule {
+  id         String   @id @default(cuid())
+  subjectId  String
+  subject    Subject  @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  ScheduleId String
+  Schedule   Schedule @relation(fields: [ScheduleId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@unique([subjectId, ScheduleId])
+  @@index([ScheduleId])
+  @@index([subjectId])
+  @@map("subjectOnRoom")
+}
+
+enum RoomRole {
+  TEACHER
+  STUDENT
+}
+
+model UserOnRoom {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  roomId    String
+  room      Room     @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  role      RoomRole @default(STUDENT) // teacher or student
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  attendances Attendance[]
+
+  @@unique([userId, roomId])
+  @@index([userId])
+  @@index([roomId])
+  @@map("userOnRoom")
+}
+
+model Attendance {
+  id           String     @id @default(cuid())
+  userOnRoomId String
+  userOnRoom   UserOnRoom @relation(fields: [userOnRoomId], references: [id], onDelete: Cascade)
+  startAt      DateTime
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  @@index([userOnRoomId])
+  @@map("attendance")
+}
+
+model Salary {
+  id        String   @id @default(cuid())
+  userId    String
+  teacher   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  year      Int
+  month     Int
+  amount    Decimal
+  currency  String   @default("ETB")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+  @@map("salary")
+}
